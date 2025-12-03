@@ -30,9 +30,9 @@ def clean_wb(filepath, indicator_name="Series Name", indicator_code="Series Code
 
     if numeric_year_cols:
         year_cols = numeric_year_cols
-        print("✔ Clean WB format detected.")
+        print("Clean WB format detected.")
     elif bracket_year_cols:
-        print("✔ Bracket WB format detected — converting.")
+        print("Bracket WB format detected — converting.")
 
         # Convert "1990 [YR1990]" → "1990"
         rename_map = {c: re.search(r"(\d{4})", c).group(1) for c in bracket_year_cols}
@@ -91,29 +91,29 @@ print(wb.tail())
 # =====================================================================
 # 3) Clean UNDP HDI dataset (YOUR real format)
 # =====================================================================
-emdat = pd.read_csv("./data_raw/emdat_public_table_raw.csv")
+HDI = pd.read_csv("./data_raw/undp_hdi_1990_2024.csv")
 
 # Filter only the main HDI indicator
-emdat = emdat[emdat["indicatorCode"] == "hdi"]
+HDI = HDI[HDI["indicatorCode"] == "hdi"]
 
 # Keep ISO3 + year + value
-emdat = emdat[["countryIsoCode", "year", "value"]].rename(
+HDI = HDI[["countryIsoCode", "year", "value"]].rename(
     columns={
         "countryIsoCode": "iso3",
         "value": "hdi"
     }
 )
 
-emdat["year"] = pd.to_numeric(emdat["year"], errors="coerce")
-emdat["hdi"] = pd.to_numeric(emdat["hdi"], errors="coerce")
+HDI["year"] = pd.to_numeric(HDI["year"], errors="coerce")
+HDI["hdi"] = pd.to_numeric(HDI["hdi"], errors="coerce")
 
 
 # =====================================================================
 # 4) Clean EM-DAT disaster dataset (YOUR real format)
 # =====================================================================
-hdi = pd.read_csv("./data_raw/undp_hdi_1990_2024.csv")
+emdat = pd.read_csv("./data_raw/emdat_public_table_raw.csv")
 
-hdi = hdi.rename(columns={
+emdat = emdat.rename(columns={
     "ISO": "iso3",
     "Start Year": "year",
     "Total Deaths": "fatalities",
@@ -123,13 +123,13 @@ hdi = hdi.rename(columns={
 
 # Convert to numeric safely
 for col in ["fatalities", "affected", "economic_loss"]:
-    if col in hdi.columns:
-        hdi[col] = pd.to_numeric(hdi[col], errors="ignore")
+    if col in emdat.columns:
+        emdat[col] = pd.to_numeric(emdat[col], errors="ignore")
 
-hdi["year"] = pd.to_numeric(hdi["year"], errors="coerce")
+emdat["year"] = pd.to_numeric(emdat["year"], errors="coerce")
 
 # Aggregate EM-DAT per country-year
-hdi_grouped = hdi.groupby(["iso3", "year"], dropna=True).agg(
+emdat_grouped = emdat.groupby(["iso3", "year"], dropna=True).agg(
     disasters=("iso3", "count"),
     fatalities=("fatalities", "sum"),
     affected=("affected", "sum"),
@@ -141,8 +141,8 @@ hdi_grouped = hdi.groupby(["iso3", "year"], dropna=True).agg(
 # 5) MERGE EVERYTHING
 # =====================================================================
 final = (
-    wb.merge(hdi_grouped, on=["iso3", "year"], how="left")
-      .merge(emdat, on=["iso3", "year"], how="left")
+    wb.merge(emdat_grouped, on=["iso3", "year"], how="left")
+      .merge(HDI, on=["iso3", "year"], how="left")
 )
 
 final = final.sort_values(["iso3", "year"]).reset_index(drop=True)
