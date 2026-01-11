@@ -1,5 +1,7 @@
 import pandas as pd
 
+import utils.transport
+import utils.session
 # ============================================================
 # 1) Load final resilience dataset
 # ============================================================
